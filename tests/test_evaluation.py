@@ -161,6 +161,31 @@ def _auc(model, ground_truth, train=None, user_features=None, item_features=None
     return scores
 
 
+@pytest.mark.parametrize(
+    "metric, kwargs",
+    [
+        (evaluation.precision_at_k, {"k": 1}),
+        (evaluation.recall_at_k, {"k": 1}),
+        (evaluation.auc_score, {}),
+        (evaluation.reciprocal_rank, {}),
+    ],
+)
+@pytest.mark.parametrize("preserve_rows", [True, False])
+def test_single_user_metrics(metric, kwargs, preserve_rows):
+    train = sp.csr_matrix([[1, 0, 0]], dtype=np.float32)
+    test = sp.csr_matrix([[0, 1, 0]], dtype=np.float32)
+    model = LightFM(random_state=42).fit(train, epochs=1)
+    # Excluding the training item leaves the test item ranked first.
+    model.item_embeddings.fill(0)
+    model.item_biases[:] = [3, 2, 1]
+
+    result = metric(
+        model, test, train_interactions=train, preserve_rows=preserve_rows, **kwargs
+    )
+    assert result.shape == (1,)
+    np.testing.assert_array_equal(result, np.array([1.0]))
+
+
 def test_precision_at_k():
 
     no_users, no_items = (10, 100)
