@@ -79,7 +79,7 @@ def precision_at_k(
 
     ranks.data = np.less(ranks.data, k, ranks.data)
 
-    precision = np.squeeze(np.array(ranks.sum(axis=1))) / k
+    precision = np.asarray(ranks.sum(axis=1)).ravel() / k
 
     if not preserve_rows:
         precision = precision[test_interactions.getnnz(axis=1) > 0]
@@ -156,8 +156,8 @@ def recall_at_k(
 
     ranks.data = np.less(ranks.data, k, ranks.data)
 
-    retrieved = np.squeeze(test_interactions.getnnz(axis=1))
-    hit = np.squeeze(np.array(ranks.sum(axis=1)))
+    retrieved = test_interactions.getnnz(axis=1)
+    hit = np.asarray(ranks.sum(axis=1)).ravel()
 
     if not preserve_rows:
         hit = hit[test_interactions.getnnz(axis=1) > 0]
@@ -235,9 +235,7 @@ def auc_score(
     auc = np.zeros(ranks.shape[0], dtype=np.float32)
 
     if train_interactions is not None:
-        num_train_positives = np.squeeze(
-            np.array(train_interactions.getnnz(axis=1)).astype(np.int32)
-        )
+        num_train_positives = train_interactions.getnnz(axis=1).astype(np.int32)
     else:
         num_train_positives = np.zeros(test_interactions.shape[0], dtype=np.int32)
 
@@ -319,7 +317,7 @@ def reciprocal_rank(
 
     ranks.data = 1.0 / (ranks.data + 1.0)
 
-    ranks = np.squeeze(np.array(ranks.max(axis=1).todense()))
+    ranks = ranks.max(axis=1).toarray().ravel()
 
     if not preserve_rows:
         ranks = ranks[test_interactions.getnnz(axis=1) > 0]
